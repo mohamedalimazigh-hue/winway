@@ -1,0 +1,31 @@
+{
+  "expo": {
+    "name": "WinWay Mobile",
+    "slug": "winway-mobile",
+    "scheme": "winway",
+    "entryPoint": "./index.js",
+    "platforms": [
+      "android",
+      "ios",
+      "web"
+    ],
+    "newArchEnabled": false,
+    "web": {
+      "bundler": "metro",
+      "output": "single"
+    },
+    "plugins": [
+      [
+        "react-native-google-mobile-ads",
+        {
+          "androidAppId": "ca-app-pub-3940256099942544~3347511713",
+          "iosAppId": "ca-app-pub-3940256099942544~1458002511"
+        }
+      ],
+      "expo-localization"
+    ],
+    "android": {
+      "package": "com.dali007.winwaymobile"
+    }
+  }
+}

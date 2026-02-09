@@ -1,0 +1,154 @@
+{
+  "appName": "WinWay",
+  "auth": {
+    "title": "Se connecter",
+    "email": "Email",
+    "password": "Mot de passe",
+    "login": "Connexion",
+    "signup": "Créer un compte",
+    "google": "Continuer avec Google",
+    "facebook": "Continuer avec Facebook",
+    "logout": "Déconnexion"
+  },
+  "home": {
+    "title": "Accueil",
+    "play": "Jouer",
+    "games": "Jeux",
+    "leaderboard": "Classement",
+    "profile": "Profil",
+    "settings": "Paramètres",
+    "dailyReward": "Récompense quotidienne"
+  },
+  "settings": {
+    "title": "Paramètres",
+    "language": "Langue",
+    "french": "Français",
+    "arabic": "Arabe"
+  },
+  "profile": {
+    "title": "Profil",
+    "coins": "Pièces",
+    "rank": "Rang",
+    "totalScore": "Score total"
+  },
+  "leaderboard": {
+    "title": "Classement",
+    "global": "Global",
+    "weekly": "Hebdomadaire"
+  },
+  "rewards": {
+    "dailyTitle": "مكافأة كل يوم",
+    "claimed": "خديتها سايي",
+    "claim": "هات",
+    "streak": "سلسلة"
+  },
+  "games": {
+    "imageWord": "تصويرة وكلمة",
+    "musicQuiz": "اسمع وجاوب",
+    "mcQuiz": "سؤال وجواب",
+    "memory": "تفكر وتذكر",
+    "challenge": "راس راس",
+    "reaction": "خف يدك",
+    "stickman": "اجري واحسب"
+  },
+  "musicQuiz": {
+    "title": "اسمع وجاوب 🎵",
+    "question": "شنية الغناية هاذي؟",
+    "level": "Niveau",
+    "timeoutTitle": "وفى الوقت! ⏳",
+    "timeoutMsg": "الخسارة مش باهية، عاود جرب!",
+    "wrongTitle": "غلطة ❌",
+    "wrongMsg": "يا خسارة! الجواب غالط.",
+    "payRetry": "خلّص 20 عملة (عاود)",
+    "watchRetry": "تفرج في إشهار (بلاش)",
+    "quit": "بطل",
+    "loading": "قاعدين نلشرجيو في الغنايات...",
+    "completedTitle": "صحيت يا معلم!",
+    "completedSub": "كملت الغنايات الكل، برافو عليك.",
+    "waitUpdate": "استنى الجديد، جاي في الطريق.",
+    "backMenu": "ارجع للموني"
+  },
+  "referral": {
+    "invite": "Inviter des amis",
+    "code": "Code de parrainage",
+    "copy": "Copier"
+  },
+  "common": {
+    "level": "مستوى",
+    "points": "نقاط",
+    "coins": "فلوس",
+    "next": "اللي بعدو",
+    "back": "ارجع",
+    "loading": "اصبر شوية...",
+    "error": "غلطة",
+    "success": "صحيت",
+    "retry": "عاود",
+    "quit": "اخرج",
+    "confirm": "أكد",
+    "cancel": "بطل",
+    "close": "سكر"
+  },
+  "gamePlay": {
+    "winTitle": "صحيت! 🎉",
+    "winMsg": "برافو عليك، كمل هكا!",
+    "loseTitle": "خسارة 😢",
+    "loseMsg": "عاود جرب مرة أخرى",
+    "noCoins": "ما عندكش فلوس كافية!",
+    "completedTitle": "كملت كل شيء! 🏆",
+    "completedMsg": "يعطيك الصحة، استنى الجديد.",
+    "backToMenu": "ارجع للموني"
+  },
+  "dailyQuiz": {
+    "title": "كويز اليوم",
+    "stage": "مرحلة",
+    "wrongWord": "الكلمة غالطة",
+    "wrongOrder": "الترتيب غالط",
+    "clear": "فسخ",
+    "finished": "كملت مراحل اليوم!",
+    "noQuiz": "ما فماش كويز اليوم"
+  },
+  "memory": {
+    "title": "تفكر",
+    "timeUp": "وفى الوقت! ⏳",
+    "tryAgain": "تحب تعاود؟",
+    "master": "معلم في الذاكرة!"
+  },
+  "mcq": {
+    "title": "سؤال وجواب",
+    "qNum": "سؤال",
+    "correct": "صحيح",
+    "wrong": "غالط"
+  },
+  "delice": {
+    "timeUp": "وفى الوقت!",
+    "tryFaster": "جرب أسرع المرة الجاية",
+    "nextLevel": "المستوى التالي ➡️"
+  },
+  "challenge": {
+    "title": "تحدي",
+    "yourCode": "الكود متاعك:",
+    "create": "اصنع",
+    "enterOpponent": "دخل كود صاحبك:",
+    "accept": "اقبل",
+    "statusWaiting": "نستناو...",
+    "statusAccepted": "مريقل، قبل التحدي!"
+  },
+  "reaction": {
+    "start": "ابدأ",
+    "tap": "انزل توة!",
+    "time": "الوقت"
+  },
+  "live": {
+    "title": "خمّم وقلّها 🎤",
+    "connecting": "نكونكتيو...",
+    "online": "أونلاين",
+    "idleMsg": "المنشّط يحضّر في روحه... استنى شوية 😉",
+    "activeMsg": "ركّز مليح مع المنشّط واكتب الإجابة!",
+    "winnerMsg": "الفائز هو {name}! 🎉",
+    "hint": "شاهد المنشّط على المسرح!",
+    "placeholder": "اكتب تخمينك هنا...",
+    "send": "إرسال 🚀",
+    "youSaid": "قلت: {guess}",
+    "waitingRound": "في انتظار بداية الجولة..."
+  }
+}

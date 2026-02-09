@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <title>WinWay Live - Big Screen</title>
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        body { background-color: #0f172a; color: white; overflow: hidden; }
+        .guess-card {
+            animation: popIn 0.5s ease-out;
+        }
+        @keyframes popIn {
+            0% { transform: scale(0.5); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+    </style>
+</head>
+<body class="flex flex-col h-screen p-10">
+
+    <!-- Header -->
+    <div class="flex justify-between items-center mb-10">
+        <h1 id="title-h1" class="text-6xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-600">
+            -
+        </h1>
+        <div class="text-4xl font-mono bg-gray-800 px-6 py-2 rounded-xl" id="timer">
+            00:00
+        </div>
+    </div>
+
+    <!-- Voting Screen -->
+    <div id="voting-screen" class="hidden flex-1 flex flex-col items-center justify-center w-full">
+        <h2 id="vote-question" class="text-6xl mb-12 text-white font-bold text-center">
+            ...
+        </h2>
+        
+        <div class="flex w-full max-w-7xl justify-between gap-10 px-20">
+            <div class="flex-1 bg-red-600 rounded-3xl p-10 flex flex-col items-center">
+                <h1 class="text-9xl font-black">A</h1>
+                <h2 id="text-A" class="text-5xl font-bold mt-4 text-center">...</h2>
+                <h3 id="count-A" class="text-6xl mt-6 font-mono">0%</h3>
+                <div class="w-full bg-white/20 rounded-full h-6 mt-6 overflow-hidden">
+                    <div id="bar-A" class="bg-red-800 h-6 transition-all duration-500" style="width: 0%"></div>
+                </div>
+                <div class="mt-4 text-2xl font-bold text-white">فريق الأحمر</div>
+            </div>
+            <div class="flex items-center justify-center">
+                <h1 class="text-8xl font-black text-gray-700 italic">VS</h1>
+            </div>
+            <div class="flex-1 bg-blue-600 rounded-3xl p-10 flex flex-col items-center">
+                <h1 class="text-9xl font-black">B</h1>
+                <h2 id="text-B" class="text-5xl font-bold mt-4 text-center">...</h2>
+                <h3 id="count-B" class="text-6xl mt-6 font-mono">0%</h3>
+                <div class="w-full bg-white/20 rounded-full h-6 mt-6 overflow-hidden">
+                    <div id="bar-B" class="bg-blue-800 h-6 transition-all duration-500" style="width: 0%"></div>
+                </div>
+                <div class="mt-4 text-2xl font-bold text-white">فريق الأزرق</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Voting Result -->
+    <div id="result-screen" class="hidden absolute inset-0 bg-black/80 z-50 flex flex-col items-center justify-center">
+        <h2 class="text-6xl text-white font-bold mb-8">النتيجة</h2>
+        <div class="flex w-full max-w-6xl justify-between gap-10 px-20">
+            <div class="flex-1 bg-red-600 rounded-3xl p-10 flex flex-col items-center">
+                <h1 class="text-8xl font-black">A</h1>
+                <h3 id="final-A" class="text-6xl mt-6 font-mono">0%</h3>
+            </div>
+            <div class="flex items-center justify-center">
+                <h1 class="text-8xl font-black text-gray-300 italic">VS</h1>
+            </div>
+            <div class="flex-1 bg-blue-600 rounded-3xl p-10 flex flex-col items-center">
+                <h1 class="text-8xl font-black">B</h1>
+                <h3 id="final-B" class="text-6xl mt-6 font-mono">0%</h3>
+            </div>
+        </div>
+        <div class="w-full max-w-5xl mt-10 px-20">
+            <div id="next-msg" class="text-center text-2xl text-gray-200 mb-4">تجهّز للسؤال الجاي…</div>
+            <div id="next-progress-track" class="w-full h-4 bg-white/20 rounded-full overflow-hidden">
+                <div id="next-progress-fill" class="h-4 bg-yellow-400 rounded-full" style="width: 0%"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Active Question (Guess Mode) -->
+    <div id="active-game" class="hidden flex-1 flex flex-col items-center justify-center">
+        <h2 id="question-text" class="text-5xl mb-12 text-yellow-400 font-bold text-center animate-pulse">
+            ...
+        </h2>
+        
+        <!-- Guesses Cloud -->
+        <div id="cloud" class="flex flex-wrap gap-4 justify-center w-full max-w-6xl">
+            <!-- Dynamic Guesses -->
+        </div>
+    </div>
+
+    <!-- Winner Screen -->
+    <div id="winner-screen" class="hidden absolute inset-0 bg-black/90 z-50 flex flex-col items-center justify-center">
+        <h1 class="text-9xl mb-10">🏆</h1>
+        <h2 class="text-6xl font-bold text-white mb-4">الفائز هو</h2>
+        <h1 id="winner-name" class="text-8xl font-black text-green-400 mb-8 animate-bounce">
+            -
+        </h1>
+        <h3 id="winner-answer" class="text-4xl text-gray-400">الإجابة: -</h3>
+    </div>
+
+    <!-- Idle Screen -->
+    <div id="idle-screen" class="flex-1 flex flex-col items-center justify-center">
+        <h2 class="text-4xl text-gray-500">في انتظار بداية الجولة...</h2>
+        <p class="mt-4 text-2xl text-blue-400">افتح التطبيق وشارك!</p>
+    </div>
+
+    <!-- Jalal Character (Host Assistant) -->
+    <div id="jalal-area" class="absolute bottom-10 right-10 flex flex-col items-end z-40">
+         <div id="jalal-msg" class="bg-white text-black p-6 rounded-2xl rounded-br-none mb-4 text-3xl font-bold shadow-lg max-w-md text-center border-4 border-blue-500">
+            مرحباً بكم! 👋
+         </div>
+         <div class="text-9xl filter drop-shadow-xl">🤵‍♂️</div> 
+    </div>
+
+    <script>
+        const params = new URLSearchParams(window.location.search);
+        const mode = params.get('mode');
+        const socket = io(mode === 'peoples' ? '/peoples' : '/guess');
+        
+        const activeDiv = document.getElementById('active-game');
+        const idleDiv = document.getElementById('idle-screen');
+        const winnerDiv = document.getElementById('winner-screen');
+        const votingDiv = document.getElementById('voting-screen');
+        const resultDiv = document.getElementById('result-screen');
+        const cloudDiv = document.getElementById('cloud');
+        const questionText = document.getElementById('question-text');
+        const jalalMsg = document.getElementById('jalal-msg');
+        const timerEl = document.getElementById('timer');
+
+        const voteQuestion = document.getElementById('vote-question');
+        const textA = document.getElementById('text-A');
+        const textB = document.getElementById('text-B');
+        const countA = document.getElementById('count-A');
+        const countB = document.getElementById('count-B');
+        const barA = document.getElementById('bar-A');
+        const barB = document.getElementById('bar-B');
+        const nextTrack = document.getElementById('next-progress-track');
+        const nextFill = document.getElementById('next-progress-fill');
+        const nextMsg = document.getElementById('next-msg');
+
+        const titleEl = document.getElementById('title-h1');
+        titleEl.innerText = mode === 'peoples' ? 'كيف الناس 🗳️' : 'خمّم وقلّها 🎤';
+        
+        // Right Leaderboard Panel (People's Choice)
+        const rightPanel = document.createElement('div');
+        rightPanel.id = 'right-panel';
+        rightPanel.className = 'absolute top-10 right-10 w-80 bg-white/10 backdrop-blur rounded-2xl border border-white/20 p-4 hidden';
+        rightPanel.innerHTML = `
+          <h3 class="text-xl font-bold text-yellow-300 mb-2">أفضل 10</h3>
+          <div id="lb-list" class="space-y-2"></div>
+        `;
+        document.body.appendChild(rightPanel);
+        const lbList = rightPanel.querySelector('#lb-list');
+        let leaderboardData = [];
+
+        const JALAL_MSGS = {
+            idle: ["المنشّط يحضّر في روحه... 😉", "سخّن صوابعك! 🔥", "شكون باش يربح اليوم؟ 🤔"],
+            active: ["شدّ مخّك! 🧠", "الإجابة قريبة 😉", "هيّا يا أبطال! 💪", "ركّز مليح!"],
+            win: ["لقيناهااا! 🎉", "صاروخ ما شاء الله! 🚀", "مبروك للفائز! 🏆"],
+            voting: ["صوّت توّا! 🗳️", "A ولا B؟ 🤔", "الجمهور شنوة يقول؟"]
+        };
+
+        function updateJalal(state) {
+            let pool = JALAL_MSGS.idle;
+            if (state === 'active') pool = JALAL_MSGS.active;
+            if (state === 'win') pool = JALAL_MSGS.win;
+            if (state === 'voting') pool = JALAL_MSGS.voting;
+            
+            const msg = pool[Math.floor(Math.random() * pool.length)];
+            jalalMsg.innerText = msg;
+            jalalMsg.classList.remove('animate-bounce');
+            void jalalMsg.offsetWidth; // trigger reflow
+            jalalMsg.classList.add('animate-bounce');
+        }
+        
+        // Update Jalal every 10 seconds if idle/active
+        setInterval(() => {
+            let state = 'idle';
+            if (!activeDiv.classList.contains('hidden')) state = 'active';
+            if (!votingDiv.classList.contains('hidden')) state = 'voting';
+            if (!winnerDiv.classList.contains('hidden')) state = 'win';
+            
+            if (state !== 'win') updateJalal(state);
+        }, 10000);
+
+        let guesses = [];
+
+        let countdownInterval = null;
+        function clearCountdown() {
+            if (countdownInterval) {
+                clearInterval(countdownInterval);
+                countdownInterval = null;
+            }
+        }
+        let nextProgressInterval = null;
+        function clearNextProgress() {
+            if (nextProgressInterval) {
+                clearInterval(nextProgressInterval);
+                nextProgressInterval = null;
+            }
+        }
+
+        socket.on('game_state', (state) => {
+            // Hide all first
+            idleDiv.classList.add('hidden');
+            winnerDiv.classList.add('hidden');
+            resultDiv.classList.add('hidden');
+            activeDiv.classList.add('hidden');
+            votingDiv.classList.add('hidden');
+            clearNextProgress();
+
+            if (state.status === 'active') {
+                clearCountdown();
+                activeDiv.classList.remove('hidden');
+                questionText.innerText = state.question.text || 'تخمين الإجابة...';
+                updateJalal('active');
+                if (mode === 'peoples') rightPanel.classList.add('hidden');
+            } else if (state.status === 'voting') {
+                clearCountdown();
+                votingDiv.classList.remove('hidden');
+                voteQuestion.innerText = state.question.text;
+                textA.innerText = state.question.options.A;
+                textB.innerText = state.question.options.B;
+                updateVotes(state.votes, state.totalVotes);
+                updateJalal('voting');
+                if (mode === 'peoples') rightPanel.classList.remove('hidden');
+                if (state.endTime) {
+                    const endTs = state.endTime;
+                    clearCountdown();
+                    countdownInterval = setInterval(() => {
+                        const now = Date.now();
+                        const remain = Math.max(0, endTs - now);
+                        const mins = String(Math.floor(remain / 60000)).padStart(2, '0');
+                        const secs = String(Math.floor((remain % 60000) / 1000)).padStart(2, '0');
+                        timerEl.innerText = `${mins}:${secs}`;
+                        if (remain <= 0) {
+                            clearCountdown();
+                        }
+                    }, 250);
+                }
+            } else if (state.status === 'finished' && state.winner) {
+                clearCountdown();
+                winnerDiv.classList.remove('hidden');
+                document.getElementById('winner-name').innerText = state.winner.username;
+                document.getElementById('winner-answer').innerText = state.question.answer;
+                updateJalal('win');
+                confetti(); 
+            } else if (state.status === 'scheduled') {
+                idleDiv.classList.remove('hidden');
+                updateJalal('idle');
+                // Start countdown towards scheduledEnd
+                const endTs = state.scheduledEnd || Date.now();
+                const title = state.scheduledTitle || 'حدث مباشر';
+                jalalMsg.innerText = `الحدث "${title}" يبدأ بعد قليل ⏳`;
+                clearCountdown();
+                countdownInterval = setInterval(() => {
+                    const now = Date.now();
+                    const remain = Math.max(0, endTs - now);
+                    const mins = String(Math.floor(remain / 60000)).padStart(2, '0');
+                    const secs = String(Math.floor((remain % 60000) / 1000)).padStart(2, '0');
+                    timerEl.innerText = `${mins}:${secs}`;
+                    if (remain <= 0) {
+                        clearCountdown();
+                        timerEl.innerText = '00:00';
+                    }
+                }, 250);
+            } else {
+                clearCountdown();
+                idleDiv.classList.remove('hidden');
+                cloudDiv.innerHTML = '';
+                guesses = [];
+                updateJalal('idle');
+            }
+        });
+
+        socket.on('vote_update', ({ votes, total }) => {
+            updateVotes(votes, total);
+        });
+        
+        socket.on('round_result', ({ votes, leaderboard }) => {
+            const total = (votes.A + votes.B) || 0;
+            const perA = total ? Math.round((votes.A / total) * 100) : 0;
+            const perB = total ? Math.round((votes.B / total) * 100) : 0;
+            document.getElementById('final-A').innerText = perA + '%';
+            document.getElementById('final-B').innerText = perB + '%';
+            votingDiv.classList.add('hidden');
+            resultDiv.classList.remove('hidden');
+            leaderboardData = leaderboard || [];
+            renderLeaderboard();
+            clearNextProgress();
+            if (nextFill) nextFill.style.width = '0%';
+            const startTs = Date.now();
+            nextProgressInterval = setInterval(() => {
+                const elapsed = Date.now() - startTs;
+                const p = Math.min(1, elapsed / 10000);
+                if (nextFill) nextFill.style.width = Math.round(p * 100) + '%';
+                if (p >= 1) {
+                    clearNextProgress();
+                }
+            }, 100);
+        });
+
+        function updateVotes(votes, total) {
+            if (total === 0) {
+                countA.innerText = '0%';
+                countB.innerText = '0%';
+                barA.style.width = '0%';
+                barB.style.width = '0%';
+                return;
+            }
+            const perA = Math.round((votes.A / total) * 100);
+            const perB = Math.round((votes.B / total) * 100);
+            
+            countA.innerText = perA + '%';
+            countB.innerText = perB + '%';
+            barA.style.width = perA + '%';
+            barB.style.width = perB + '%';
+        }
+
+        socket.on('new_guess', (guess) => {
+            addGuessCard(guess.text);
+        });
+
+        function addGuessCard(text) {
+            const colors = ['bg-red-500', 'bg-blue-500', 'bg-green-500', 'bg-yellow-500', 'bg-purple-500', 'bg-pink-500'];
+            const randomColor = colors[Math.floor(Math.random() * colors.length)];
+            const randomSize = Math.floor(Math.random() * 3) + 2; // 2 to 5 rem
+
+            const div = document.createElement('div');
+            div.className = `guess-card ${randomColor} px-6 py-3 rounded-full text-2xl font-bold shadow-lg transform rotate-${Math.floor(Math.random()*10)-5}`;
+            div.innerText = text;
+            
+            cloudDiv.prepend(div);
+
+            // Remove old ones to keep performance
+            if (cloudDiv.children.length > 15) {
+                cloudDiv.lastChild.remove();
+            }
+        }
+        
+        function renderLeaderboard() {
+          if (mode !== 'peoples') return;
+          rightPanel.classList.remove('hidden');
+          lbList.innerHTML = '';
+          if (!leaderboardData || leaderboardData.length === 0) {
+            lbList.innerHTML = '<div class="text-gray-300">لا توجد بيانات ترتيب بعد</div>';
+            return;
+          }
+          leaderboardData.slice(0, 10).forEach((item, idx) => {
+            const row = document.createElement('div');
+            row.className = 'flex justify-between items-center bg-white/5 rounded-lg px-3 py-2';
+            row.innerHTML = `
+              <div class="w-8 text-center font-bold text-yellow-300">${idx + 1}</div>
+              <div class="flex-1 text-white ml-2">${item.username || item.uid}</div>
+              <div class="w-16 text-right font-bold text-green-400">${item.score}</div>
+            `;
+            lbList.appendChild(row);
+          });
+        }
+    </script>
+</body>
+</html>

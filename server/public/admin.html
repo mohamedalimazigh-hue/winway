@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WinWay Live - Admin</title>
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 p-10 font-sans">
+
+    <div class="max-w-6xl mx-auto bg-white p-8 rounded-2xl shadow-lg">
+        <div class="flex justify-between items-center mb-6">
+            <h1 class="text-3xl font-bold text-blue-600">🎤 لوحة تحكم الفعاليات المباشرة</h1>
+            <a href="/admin_qr.html" class="bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700 transition flex items-center gap-2">
+                <span>🔐 إدارة مفاتيح Delice</span>
+            </a>
+        </div>
+
+        <!-- Status -->
+        <div class="mb-8 p-4 bg-gray-50 rounded-xl flex justify-between items-center">
+            <div>
+                <span class="text-gray-500">الحالة:</span>
+                <span id="status" class="font-bold text-lg">Loading...</span>
+            </div>
+            <div>
+                <span class="text-gray-500">الفائز:</span>
+                <span id="winner" class="font-bold text-lg text-green-600">-</span>
+            </div>
+        </div>
+
+        <!-- Controls Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+            
+            <!-- Left Col: Active Game -->
+            <div>
+                <!-- Start Game -->
+                <div class="border p-4 rounded-xl mb-6 bg-white shadow-sm">
+                    <h2 class="font-bold mb-4 text-lg border-b pb-2">🎯 الجولة الحالية</h2>
+                    <input type="text" id="question" placeholder="السؤال / التلميح (اختياري)" class="w-full p-2 border rounded mb-2">
+                    <input type="text" id="answer" placeholder="الإجابة الصحيحة" class="w-full p-2 border rounded mb-2 bg-yellow-50">
+                    <button onclick="startGame()" class="w-full bg-green-600 text-white p-2 rounded hover:bg-green-700 font-bold shadow transition">ابدأ الجولة 🚀</button>
+                </div>
+
+                <!-- Manage Game -->
+                <div class="border p-4 rounded-xl mb-6 bg-white shadow-sm">
+                    <h2 class="font-bold mb-4 text-lg border-b pb-2">⚙️ تحكم</h2>
+                    <div class="flex gap-2">
+                        <button onclick="stopGame()" class="flex-1 bg-red-500 text-white p-2 rounded hover:bg-red-600 transition">إيقاف ⏸️</button>
+                        <button onclick="resetGame()" class="flex-1 bg-gray-500 text-white p-2 rounded hover:bg-gray-600 transition">إعادة ضبط 🔄</button>
+                    </div>
+                </div>
+
+                <!-- Live Feed -->
+                <div>
+                    <h2 class="font-bold mb-4 text-lg">🔴 آخر التخمينات</h2>
+                    <div id="guesses" class="bg-gray-900 text-green-400 p-4 rounded-xl h-64 overflow-y-auto font-mono text-sm shadow-inner border border-gray-700">
+                        <!-- Guesses will appear here -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Col: Question Bank -->
+            <div class="border p-4 rounded-xl bg-gray-50 shadow-sm h-full flex flex-col">
+                <h2 class="font-bold mb-4 text-lg border-b pb-2 flex justify-between items-center">
+                    <span>📚 بنك الأسئلة</span>
+                    <button onclick="toggleBankForm()" class="text-sm bg-blue-100 text-blue-600 px-2 py-1 rounded hover:bg-blue-200">+ جديد</button>
+                </h2>
+                
+                <!-- Add Form (Hidden) -->
+                <div id="bank-form" class="hidden mb-4 p-3 bg-blue-50 rounded border border-blue-100">
+                    <input type="text" id="bank-q" placeholder="السؤال" class="w-full p-2 border rounded mb-2 text-sm">
+                    <input type="text" id="bank-a" placeholder="الإجابة" class="w-full p-2 border rounded mb-2 text-sm">
+                    <button onclick="saveToBank()" class="w-full bg-blue-500 text-white py-1 rounded hover:bg-blue-600 text-sm">حفظ في البنك</button>
+                </div>
+
+                <!-- List -->
+                <div id="bank-list" class="flex-1 overflow-y-auto space-y-2 pr-1">
+                    <p class="text-gray-400 text-center py-4">جاري التحميل...</p>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        const socket = io('/guess');
+
+        // DOM Elements
+        const statusEl = document.getElementById('status');
+        const winnerEl = document.getElementById('winner');
+        const guessesEl = document.getElementById('guesses');
+        const questionInput = document.getElementById('question');
+        const answerInput = document.getElementById('answer');
+
+        // Socket Events
+        socket.on('game_state', (state) => {
+            statusEl.innerText = state.status.toUpperCase();
+            statusEl.className = `font-bold text-lg ${state.status === 'active' ? 'text-green-600' : 'text-gray-600'}`;
+            
+            if (state.winner) {
+                winnerEl.innerText = `${state.winner.username} (${state.question.answer})`;
+            } else {
+                winnerEl.innerText = '-';
+            }
+
+            if (state.status === 'active') {
+                questionInput.value = state.question.text;
+                // answerInput.value = state.question.answer; 
+            }
+        });
+
+        socket.on('new_guess', (guess) => {
+            const div = document.createElement('div');
+            div.innerText = `[${new Date().toLocaleTimeString()}] ${guess.user}: ${guess.text}`;
+            guessesEl.prepend(div);
+        });
+
+        socket.on('game_winner', (data) => {
+            alert(`WINNER: ${data.user.username} guessed "${data.answer}"!`);
+        });
+
+        // Actions
+        function startGame() {
+            const question = questionInput.value || 'خمّم وقلّها!';
+            const answer = answerInput.value;
+            if (!answer) return alert('أدخل الإجابة الصحيحة أولاً!');
+            socket.emit('admin_start_game', { question, answer });
+        }
+
+        function stopGame() {
+            socket.emit('admin_stop_game');
+        }
+
+        function resetGame() {
+            if(confirm('هل أنت متأكد من إعادة ضبط اللعبة؟')) {
+                socket.emit('admin_reset_game');
+            }
+        }
+
+        // --- Question Bank Logic ---
+        
+        async function loadBank() {
+            const res = await fetch('/live/questions');
+            const data = await res.json();
+            renderBank(data);
+        }
+
+        function renderBank(list) {
+            const container = document.getElementById('bank-list');
+            if (list.length === 0) {
+                container.innerHTML = '<p class="text-gray-400 text-center py-4">لا توجد أسئلة محفوظة.</p>';
+                return;
+            }
+            container.innerHTML = list.map(item => `
+                <div class="bg-white p-3 rounded shadow-sm border border-gray-100 hover:shadow-md transition flex justify-between items-start group">
+                    <div onclick="loadFromBank('${item.question}', '${item.answer}')" class="cursor-pointer flex-1">
+                        <div class="font-bold text-gray-800">${item.question || 'بدون سؤال'}</div>
+                        <div class="text-sm text-green-600 font-mono">${item.answer}</div>
+                    </div>
+                    <button onclick="deleteFromBank('${item.id}')" class="text-red-400 hover:text-red-600 opacity-0 group-hover:opacity-100 transition px-2">🗑️</button>
+                </div>
+            `).join('');
+        }
+
+        function toggleBankForm() {
+            document.getElementById('bank-form').classList.toggle('hidden');
+        }
+
+        async function saveToBank() {
+            const q = document.getElementById('bank-q').value;
+            const a = document.getElementById('bank-a').value;
+            if (!a) return alert('الإجابة مطلوبة!');
+
+            await fetch('/live/questions', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({question: q, answer: a})
+            });
+            
+            document.getElementById('bank-q').value = '';
+            document.getElementById('bank-a').value = '';
+            toggleBankForm();
+            loadBank();
+        }
+
+        async function deleteFromBank(id) {
+            if (!confirm('حذف هذا السؤال؟')) return;
+            await fetch(`/live/questions/${id}`, {method: 'DELETE'});
+            loadBank();
+        }
+
+        function loadFromBank(q, a) {
+            questionInput.value = q;
+            answerInput.value = a;
+            // Optional: Highlight effect
+            questionInput.classList.add('bg-blue-50');
+            setTimeout(() => questionInput.classList.remove('bg-blue-50'), 500);
+        }
+
+        // Init
+        loadBank();
+    </script>
+</body>
+</html>

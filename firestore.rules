@@ -1,0 +1,38 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{uid} {
+      allow read: if request.auth != null;
+      allow update: if request.auth != null && request.auth.uid == uid && request.resource.data.keys().hasOnly(['selectedLanguage']);
+      allow create: if request.auth != null && request.auth.uid == uid;
+      allow write: if false;
+    }
+    match /daily_claims/{uid} {
+      allow read, write: if false;
+    }
+    match /rewards_logs/{doc} {
+      allow read: if request.auth != null;
+      allow write: if false;
+    }
+    match /referrals/{code} {
+      allow read: if true;
+      allow write: if false;
+    }
+    match /referrals_rewards/{doc} {
+      allow read: if request.auth != null;
+      allow write: if false;
+    }
+    match /leaderboards_weekly/{doc} {
+      allow read: if true;
+      allow write: if false;
+    }
+    match /challenges/{code} {
+      allow read: if request.auth != null;
+      allow write: if request.auth != null;
+    }
+    match /roles/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow write: if false;
+    }
+  }
+}

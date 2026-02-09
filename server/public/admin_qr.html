@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Delice QR Admin</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+</head>
+<body class="bg-gray-100 p-10 font-sans">
+
+    <div class="max-w-6xl mx-auto bg-white p-8 rounded-2xl shadow-lg">
+        <h1 class="text-3xl font-bold mb-6 text-center text-blue-600">🔐 إدارة مفاتيح Delice Match</h1>
+        
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+            
+            <!-- Create Batch -->
+            <div class="border p-6 rounded-xl bg-gray-50">
+                <h2 class="font-bold mb-4 text-xl border-b pb-2">➕ إنشاء دفعة جديدة (Batch)</h2>
+                <form id="createBatchForm" onsubmit="createBatch(event)" class="space-y-4">
+                    <div>
+                        <label class="block text-gray-700 font-bold mb-2">اسم الدفعة</label>
+                        <input type="text" name="name" required placeholder="مثال: رمضان 2026" class="w-full p-2 border rounded">
+                    </div>
+                    <div>
+                        <label class="block text-gray-700 font-bold mb-2">نوع المنتج (الفئة المراد فتحها)</label>
+                        <select name="product_type" class="w-full p-2 border rounded">
+                            <option value="juice">عصائر (Juice)</option>
+                            <option value="dairy">منتجات ألبان (Dairy)</option>
+                            <option value="cheese">جبن (Cheese)</option>
+                            <option value="water">مياه (Water)</option>
+                            <option value="dessert">تحلية (Dessert)</option>
+                            <option value="yogurt">ياوورت (Yogurt)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-gray-700 font-bold mb-2">عدد الأكواد</label>
+                        <input type="number" name="count" value="10" min="1" max="1000" class="w-full p-2 border rounded">
+                    </div>
+                    <div>
+                        <label class="block text-gray-700 font-bold mb-2">الصلاحية (أيام)</label>
+                        <input type="number" name="valid_days" value="365" class="w-full p-2 border rounded">
+                    </div>
+                    <button type="submit" class="w-full bg-blue-600 text-white p-3 rounded font-bold hover:bg-blue-700 transition">إنشاء وتوليد الأكواد</button>
+                </form>
+            </div>
+
+            <!-- Batches List -->
+            <div class="border p-6 rounded-xl bg-white shadow-sm flex flex-col h-full">
+                <h2 class="font-bold mb-4 text-xl border-b pb-2">📋 الدفعات السابقة</h2>
+                <div id="batchesList" class="flex-1 overflow-y-auto space-y-3 max-h-96">
+                    <p class="text-gray-400 text-center">جاري التحميل...</p>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Generated Codes Result -->
+        <div id="resultSection" class="hidden border p-6 rounded-xl bg-green-50 border-green-200">
+            <h2 class="font-bold mb-4 text-xl text-green-800">✅ تم إنشاء الأكواد بنجاح</h2>
+            <div class="mb-4">
+                <p class="font-bold">دفعة: <span id="resBatchName"></span></p>
+                <p>عدد الأكواد: <span id="resCount"></span></p>
+            </div>
+            
+            <div class="flex gap-4 mb-4">
+                <button onclick="downloadCSV()" class="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700">تحميل ملف CSV</button>
+                <button onclick="printQRs()" class="bg-gray-700 text-white px-4 py-2 rounded hover:bg-gray-800">طباعة QR Codes</button>
+            </div>
+
+            <textarea id="tokensArea" readonly class="w-full h-40 p-2 border rounded font-mono text-sm bg-white" onclick="this.select()"></textarea>
+            
+            <div id="qrPreview" class="mt-4 flex flex-wrap gap-4 p-4 bg-white rounded border hidden"></div>
+        </div>
+
+    </div>
+
+    <script>
+        const API_URL = '/delice-qr/admin';
+        let currentTokens = [];
+        let currentBatch = null;
+
+        async function loadBatches() {
+            try {
+                const res = await fetch(`${API_URL}/batches`);
+                const data = await res.json();
+                renderBatches(data);
+            } catch (e) {
+                console.error(e);
+            }
+        }
+
+        function renderBatches(list) {
+            const container = document.getElementById('batchesList');
+            if (list.length === 0) {
+                container.innerHTML = '<p class="text-gray-400 text-center">لا توجد دفعات.</p>';
+                return;
+            }
+            container.innerHTML = list.reverse().map(b => `
+                <div class="bg-gray-50 p-3 rounded border flex justify-between items-center">
+                    <div>
+                        <div class="font-bold text-gray-800">${b.name}</div>
+                        <div class="text-sm text-gray-500">${b.product_type} | ${new Date(parseInt(b.created_at)).toLocaleDateString()}</div>
+                    </div>
+                    <div class="text-blue-600 font-bold">
+                        ${b.max_scans_per_user} scan/user
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        async function createBatch(e) {
+            e.preventDefault();
+            const form = e.target;
+            const data = {
+                name: form.name.value,
+                product_type: form.product_type.value,
+                count: parseInt(form.count.value),
+                valid_days: parseInt(form.valid_days.value)
+            };
+
+            try {
+                const res = await fetch(`${API_URL}/generate-batch`, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify(data)
+                });
+                const result = await res.json();
+                
+                if (result.error) return alert(result.error);
+
+                currentTokens = result.tokens;
+                currentBatch = result.batch;
+                
+                showResult();
+                loadBatches();
+                form.reset();
+            } catch (e) {
+                alert('Error creating batch');
+            }
+        }
+
+        function showResult() {
+            document.getElementById('resultSection').classList.remove('hidden');
+            document.getElementById('resBatchName').innerText = currentBatch.name;
+            document.getElementById('resCount').innerText = currentTokens.length;
+            document.getElementById('tokensArea').value = currentTokens.join('\n');
+            
+            // Generate QR Previews (First 5)
+            const preview = document.getElementById('qrPreview');
+            preview.innerHTML = '';
+            preview.classList.remove('hidden');
+            
+            currentTokens.slice(0, 5).forEach((token, i) => {
+                const div = document.createElement('div');
+                div.className = 'flex flex-col items-center border p-2 rounded';
+                const qrDiv = document.createElement('div');
+                new QRCode(qrDiv, { text: token, width: 100, height: 100 });
+                div.appendChild(qrDiv);
+                div.innerHTML += `<span class="text-xs mt-1 text-gray-500">Code #${i+1}</span>`;
+                preview.appendChild(div);
+            });
+            if (currentTokens.length > 5) {
+                preview.innerHTML += `<div class="flex items-center text-gray-500 text-sm">... and ${currentTokens.length - 5} more</div>`;
+            }
+        }
+
+        function downloadCSV() {
+            if (!currentTokens.length) return;
+            const csvContent = "data:text/csv;charset=utf-8," + "Token\n" + currentTokens.join("\n");
+            const encodedUri = encodeURI(csvContent);
+            const link = document.createElement("a");
+            link.setAttribute("href", encodedUri);
+            link.setAttribute("download", `delice_codes_${currentBatch.name}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        function printQRs() {
+            const printWindow = window.open('', '_blank');
+            printWindow.document.write(`
+                <html>
+                <head>
+                    <title>Print QR Codes - ${currentBatch.name}</title>
+                    <style>
+                        body { font-family: sans-serif; display: flex; flex-wrap: wrap; gap: 20px; padding: 20px; }
+                        .qr-item { border: 1px dashed #ccc; padding: 10px; text-align: center; width: 150px; page-break-inside: avoid; }
+                        .qr-code img { margin: 0 auto; }
+                        .label { margin-top: 5px; font-size: 12px; color: #333; }
+                    </style>
+                    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"><\/script>
+                </head>
+                <body>
+            `);
+            
+            currentTokens.forEach((token, i) => {
+                printWindow.document.write(`
+                    <div class="qr-item">
+                        <div id="qr_${i}" class="qr-code"></div>
+                        <div class="label">${currentBatch.product_type} - #${i+1}</div>
+                    </div>
+                `);
+            });
+
+            printWindow.document.write(`
+                <script>
+                    const tokens = ${JSON.stringify(currentTokens)};
+                    tokens.forEach((t, i) => {
+                        new QRCode(document.getElementById('qr_' + i), { text: t, width: 128, height: 128 });
+                    });
+                    setTimeout(() => window.print(), 1000);
+                <\/script>
+                </body></html>
+            `);
+            printWindow.document.close();
+        }
+
+        loadBatches();
+    </script>
+</body>
+</html>
